@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#202124">
+  <title>Health Tracker | My Dashboard</title>
+  <style>
+    :root {
+      --bg: #171819;
+      --panel: #222426;
+      --panel-2: #2b2e31;
+      --border: #3b3e42;
+      --text: #f2f3f4;
+      --muted: #a4a8ad;
+      --soft: #d1d5d9;
+      --accent: #c4c9ce;
+      --radius: 18px;
+      color-scheme: dark;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: radial-gradient(circle at top right, #303337 0, var(--bg) 38%);
+      color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      min-height: 100vh;
+    }
+    .wrap { width: min(1100px, calc(100% - 32px)); margin: 0 auto; padding: 34px 0 50px; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:28px; }
+    .brand { display:flex; align-items:center; gap:12px; }
+    .logo { width:42px; height:42px; display:grid; place-items:center; border-radius:13px; background:#d7dadd; color:#202124; font-size:22px; font-weight:800; }
+    h1 { margin:0; font-size:clamp(23px,4vw,32px); letter-spacing:-.7px; }
+    .sub { color:var(--muted); font-size:13px; margin-top:5px; }
+    .pill { border:1px solid var(--border); color:var(--soft); background:#252729; border-radius:999px; padding:8px 13px; font-size:12px; white-space:nowrap; }
+    .intro { margin: 0 0 22px; }
+    .intro h2 { font-size:19px; margin:0 0 6px; }
+    .intro p { color:var(--muted); margin:0; font-size:13px; }
+    .grid { display:grid; grid-template-columns:repeat(4,1fr); gap:14px; }
+    .card { background:linear-gradient(145deg,#292c2f,#222426); border:1px solid var(--border); border-radius:var(--radius); padding:19px; box-shadow:0 12px 30px #00000018; }
+    .kpi-label { color:var(--muted); font-size:12px; }
+    .kpi-value { font-size:clamp(27px,4vw,35px); font-weight:750; letter-spacing:-1px; margin:10px 0 4px; }
+    .kpi-foot { color:#c0c4c8; font-size:11px; }
+    .section { margin-top:18px; }
+    .section-head { display:flex; justify-content:space-between; align-items:center; gap:12px; margin-bottom:12px; }
+    h3 { margin:0; font-size:16px; }
+    .hint { color:var(--muted); font-size:11px; }
+    .charts { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+    .chart-card { min-width:0; }
+    canvas { width:100%; height:220px; display:block; margin-top:12px; }
+    .legend { display:flex; gap:16px; color:var(--muted); font-size:11px; margin-top:8px; }
+    .dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#d6d9dc; margin-right:6px; }
+    .table-wrap { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; min-width:500px; font-size:13px; }
+    th { text-align:left; color:var(--muted); font-size:11px; font-weight:600; padding:12px 10px; border-bottom:1px solid var(--border); }
+    td { padding:14px 10px; border-bottom:1px solid #373a3d; }
+    tr:last-child td { border-bottom:0; }
+    .tag { display:inline-block; background:#3a3d40; color:#e0e2e4; border-radius:999px; padding:5px 9px; font-size:11px; }
+    .empty { color:#858a90; }
+    .note { color:var(--muted); font-size:11px; line-height:1.6; margin-top:13px; }
+    footer { text-align:center; color:#777d83; font-size:11px; margin-top:22px; }
+    @media (max-width:800px) { .grid { grid-template-columns:repeat(2,1fr); } }
+    @media (max-width:560px) {
+      .wrap { width:min(100% - 22px, 1100px); padding-top:22px; }
+      header { align-items:flex-start; }
+      .pill { font-size:10px; padding:7px 9px; }
+      .charts { grid-template-columns:1fr; }
+      .card { padding:16px; }
+      canvas { height:195px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">H</div>
+        <div>
+          <h1>Health Tracker</h1>
+          <div class="sub">แดชบอร์ดสุขภาพส่วนตัว</div>
+        </div>
+      </div>
+      <div class="pill">WEEKLY OVERVIEW · 7 DAYS</div>
+    </header>
+
+    <section class="intro">
+      <h2>ภาพรวมสุขภาพของฉัน</h2>
+      <p>ช่วงวันที่ 7–13 กันยายน · น้ำหนักอ้างอิง 85 กก.</p>
+    </section>
+
+    <section class="grid" aria-label="สรุปตัวชี้วัด">
+      <article class="card">
+        <div class="kpi-label">วันออกกำลังกาย</div>
+        <div class="kpi-value" id="workoutDays">—</div>
+        <div class="kpi-foot">วัน จากข้อมูลที่บันทึก</div>
+      </article>
+      <article class="card">
+        <div class="kpi-label">เวลาออกกำลังกายรวม</div>
+        <div class="kpi-value" id="totalMinutes">—</div>
+        <div class="kpi-foot">นาที จากข้อมูลที่บันทึก</div>
+      </article>
+      <article class="card">
+        <div class="kpi-label">ชั่วโมงนอนเฉลี่ย</div>
+        <div class="kpi-value" id="avgSleep">—</div>
+        <div class="kpi-foot">ชั่วโมง / คืน</div>
+      </article>
+      <article class="card">
+        <div class="kpi-label">ปริมาณน้ำเฉลี่ย</div>
+        <div class="kpi-value" id="avgWater">—</div>
+        <div class="kpi-foot">ลิตร / วัน</div>
+      </article>
+    </section>
+
+    <section class="section">
+      <div class="section-head">
+        <h3>แนวโน้ม 7 วัน</h3>
+        <span class="hint">แสดงเฉพาะวันที่มีข้อมูล</span>
+      </div>
+      <div class="charts">
+        <article class="card chart-card">
+          <h3>ชั่วโมงการนอน</h3>
+          <canvas id="sleepChart" role="img" aria-label="กราฟชั่วโมงการนอน 7 วัน"></canvas>
+          <div class="legend"><span><i class="dot"></i>ชั่วโมง / คืน</span></div>
+        </article>
+        <article class="card chart-card">
+          <h3>ปริมาณการดื่มน้ำ</h3>
+          <canvas id="waterChart" role="img" aria-label="กราฟปริมาณน้ำ 7 วัน"></canvas>
+          <div class="legend"><span><i class="dot"></i>ลิตร / วัน</span></div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section card">
+      <div class="section-head">
+        <h3>กิจกรรมรายวัน</h3>
+        <span class="hint">7–13 กันยายน</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>วันที่</th><th>กิจกรรม</th><th>เวลา</th><th>นอน</th><th>น้ำ</th></tr></thead>
+          <tbody id="activityRows"></tbody>
+        </table>
+      </div>
+      <p class="note">หมายเหตุ: ช่องที่ไม่มีข้อมูลจะแสดงเป็น “ยังไม่บันทึก” และจะไม่นำไปคำนวณค่าเฉลี่ย</p>
+    </section>
+    <footer>HEALTH TRACKER · PERSONAL WELLNESS DASHBOARD</footer>
+  </main>
+
+  <script>
+    // แก้ไขข้อมูลในรายการนี้ได้เลย: workout = ชื่อกิจกรรม, minutes = นาที, sleep = ชั่วโมง, water = ลิตร
+    // หากยังไม่มีข้อมูล ให้ใส่ null เพื่อไม่ให้ถูกรวมในการคำนวณ
+    const healthData = [
+      { date: "7 ก.ย. (จันทร์)", workout: "วิ่ง", minutes: 30, sleep: 7.2, water: 1.8 },
+      { date: "8 ก.ย. (อังคาร)", workout: "ปั่นจักรยาน", minutes: 45, sleep: 6.5, water: 1.5 },
+      { date: "9 ก.ย. (พุธ)", workout: null, minutes: null, sleep: null, water: null },
+      { date: "10 ก.ย. (พฤหัสบดี)", workout: null, minutes: null, sleep: null, water: null },
+      { date: "11 ก.ย. (ศุกร์)", workout: null, minutes: null, sleep: null, water: null },
+      { date: "12 ก.ย. (เสาร์)", workout: null, minutes: null, sleep: null, water: null },
+      { date: "13 ก.ย. (อาทิตย์)", workout: null, minutes: null, sleep: null, water: null }
+    ];
+
+    const recorded = key => healthData.map(d => d[key]).filter(v => v !== null && v !== undefined && v !== "");
+    const average = values => values.length ? values.reduce((a,b) => a + Number(b), 0) / values.length : null;
+    const fmt = (value, digits=1) => value === null ? "—" : Number(value).toFixed(digits);
+
+    const workouts = healthData.filter(d => d.workout && Number(d.minutes) > 0);
+    const sleepValues = recorded("sleep");
+    const waterValues = recorded("water");
+    document.getElementById("workoutDays").textContent = workouts.length;
+    document.getElementById("totalMinutes").textContent = workouts.reduce((sum,d) => sum + Number(d.minutes), 0);
+    document.getElementById("avgSleep").textContent = fmt(average(sleepValues), 2);
+    document.getElementById("avgWater").textContent = fmt(average(waterValues), 2);
+
+    document.getElementById("activityRows").innerHTML = healthData.map(d => `
+      <tr>
+        <td>${d.date}</td>
+        <td>${d.workout ? `<span class="tag">${d.workout}</span>` : '<span class="empty">ยังไม่บันทึก</span>'}</td>
+        <td>${d.minutes ?? "—"}${d.minutes ? " นาที" : ""}</td>
+        <td>${d.sleep === null ? "—" : d.sleep + " ชม."}</td>
+        <td>${d.water === null ? "—" : d.water + " ลิตร"}</td>
+      </tr>`).join("");
+
+    function drawLineChart(canvasId, key, maxValue, unit) {
+      const canvas = document.getElementById(canvasId);
+      const ctx = canvas.getContext("2d");
+      const width = canvas.clientWidth, height = canvas.clientHeight;
+      const ratio = window.devicePixelRatio || 1;
+      canvas.width = width * ratio; canvas.height = height * ratio;
+      ctx.scale(ratio, ratio);
+      const pad = { left: 34, right: 12, top: 15, bottom: 30 };
+      const plotW = width - pad.left - pad.right, plotH = height - pad.top - pad.bottom;
+      ctx.font = "11px system-ui"; ctx.textAlign = "right"; ctx.fillStyle = "#92979d";
+      ctx.strokeStyle = "#3b3e42"; ctx.lineWidth = 1;
+      for (let i=0; i<=4; i++) {
+        const y = pad.top + plotH * i/4;
+        ctx.beginPath(); ctx.moveTo(pad.left,y); ctx.lineTo(width-pad.right,y); ctx.stroke();
+        ctx.fillText((maxValue - maxValue*i/4).toFixed(0), pad.left-8, y+4);
+      }
+      const points = healthData.map((d,i) => ({
+        x: pad.left + (healthData.length === 1 ? 0 : plotW*i/(healthData.length-1)),
+        y: d[key] == null ? null : pad.top + plotH*(1 - Number(d[key])/maxValue),
+        value: d[key]
+      }));
+      ctx.textAlign = "center"; ctx.fillStyle = "#92979d";
+      healthData.forEach((d,i) => ctx.fillText(String(7+i), points[i].x, height-9));
+      ctx.strokeStyle = "#d7dadd"; ctx.lineWidth = 2.5; ctx.lineJoin = "round";
+      ctx.beginPath(); let started = false;
+      points.forEach(p => {
+        if (p.y === null) { started = false; return; }
+        if (!started) { ctx.moveTo(p.x,p.y); started = true; } else ctx.lineTo(p.x,p.y);
+      });
+      ctx.stroke();
+      points.forEach(p => {
+        if (p.y === null) return;
+        ctx.beginPath(); ctx.arc(p.x,p.y,4,0,Math.PI*2);
+        ctx.fillStyle = "#d7dadd"; ctx.fill();
+        ctx.fillStyle = "#f2f3f4"; ctx.font = "10px system-ui";
+        ctx.fillText(Number(p.value).toFixed(1)+unit, p.x, p.y-10);
+      });
+    }
+    function renderCharts() {
+      drawLineChart("sleepChart", "sleep", 10, "h");
+      drawLineChart("waterChart", "water", 3, "L");
+    }
+    renderCharts();
+    window.addEventListener("resize", renderCharts);
+  </script>
+</body>
+</html>
